@@ -1,3 +1,11 @@
 /reference/AA*.html
 /reference/AA*.pdf
 /reference/AA*.zip
+/runs/
+/work/
+/private/
+/dist/
+__pycache__/
+*.pyc
+.env
+*.local.json

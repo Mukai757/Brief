@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Brief · 当前页摘录",
+  "version": "1.0.0",
+  "description": "用户点击后在本机整理当前商品参数、选中文字或可见关键词表。",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

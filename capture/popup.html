@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Brief</title>
+<style>body{width:355px;padding:13px 16px;background:#f6f5ee;color:#173f38;font:14px/1.55 "Microsoft YaHei",sans-serif}h2{font-size:18px}select,textarea,input,button{width:100%;padding:7px;margin:4px auto;box-sizing:border-box}button{background:#174a43;border:0;border-radius:6px;color:white;cursor:pointer}button:disabled{opacity:.45}textarea{resize:vertical;height:166px}small{display:block;color:#7c4632}#msg{white-space:pre-wrap}</style>
+<h2>Brief　/　当前页摘录</h2>
+<select id="mode"><option value="item">天猫 / 淘宝 · 商品页参数</option><option value="clip">已选文字 · 参数补充</option><option value="terms">BI · 关键词表</option><option value="sales">BI · 商品月销售额</option><option value="profile">达摩盘 · 手动核对占比</option><option value="reviews">评价 · 粘贴表格</option><option value="questions">问大家 · 粘贴表格</option></select>
+<input id="id" placeholder="商品 ID（商品页可从链接读取）"><input id="period" placeholder="实际周期，销售额填 YYYY-MM">
+<button id="read">读取当前显示内容 / 建表</button>
+<small>不会翻页或发出网络请求。请核对商品和单位，删除个人信息。表格为制表符分隔。</small>
+<textarea id="preview" spellcheck="false"></textarea><div id="msg"></div>
+<button id="save" disabled>保存本地文件</button>
+<script src="parse.js"></script><script src="popup.js"></script></html>
