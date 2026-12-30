@@ -3,6 +3,8 @@ from pathlib import Path
 from datetime import date
 from engine import init, extract_ids, save, six_months_before
 from brief import output, handoff
+from report import SECTIONS
+from check_delivery import verify
 from zipfile import ZipFile
 
 URL = "https://detail.tmall.com/item.htm?id="
@@ -37,11 +39,12 @@ class Cases(unittest.TestCase):
         self.assertFalse(self.d["own"])
         p = output(self.root)
         v = (p / "Brief.md").read_text(encoding="utf8")
-        self.assertIn("立项中", v)
-        self.assertIn("仅查参数", v)
+        self.assertTrue(v.startswith("## " + SECTIONS[0]))
+        self.assertFalse(self.d["image_search"])
+        self.assertIn(A, v)
+        self.assertIn(B, v)
         self.assertNotIn("0%", v)
-        for n in range(1, 9):
-            self.assertIn(f"## {n}　", v)
+        verify(p)
 
     def test_id_mismatch(self):
         self.write("attrs-900000000003.csv", "参数,值\n板材,木")
@@ -118,10 +121,108 @@ class Cases(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             init(self.root, URL + A)
 
-    def test_path(self):
-        self.d["mood"] = "../outside.jpg"
+    def test_old_report_excluded(self):
+        self.d.update(
+            mood="../outside.jpg",
+            art={"1": "ignored.png"},
+            shots=[["old"] * 4],
+            titles=["X旧标题"],
+            cover="X开头",
+            summary="X摘要",
+            priority=[["X编号", "X解释", "AR01"]],
+            points=[["X主张", "X短文案", "X证明", "AR01"]],
+            image_search=True,
+        )
+        save(self.root / "project.json", self.d)
+        p = output(self.root)
+        verify(p)
+        with ZipFile(handoff(self.root)) as z:
+            self.assertFalse(any(n.endswith((".png", ".jpg")) for n in z.namelist()))
+            self.assertNotIn("mood", json.loads(z.read("project.json")))
+        for name in ("Brief.md", "Brief.html"):
+            body = (p / name).read_text(encoding="utf8")
+            for bad in (
+                "X旧标题",
+                "X开头",
+                "X摘要",
+                "X编号",
+                "X主张",
+                "AR01",
+                "待取数",
+                "<img",
+                "样本",
+                "证据",
+                "AI 构图",
+            ):
+                self.assertNotIn(bad, body)
+
+    def test_real_layout(self):
+        self.d.update(priority=["尺寸", "稳定"], points=[["可升降", "坐站切换"]])
+        save(self.root / "project.json", self.d)
+        self.write(
+            "profile-" + A + ".csv",
+            "维度,分类,占比,周期\n年龄,35-39岁,23.45%,购买近30天",
+        )
+        self.write(
+            "terms.csv", "关联词根,关键词,搜索人数,支付转化率\n书桌,长书桌,788,3%"
+        )
+        p = output(self.root)
+        verify(p)
+        html = (p / "Brief.html").read_text(encoding="utf8")
+        for phrase in ("尺寸 &gt; 稳定", "坐站切换", "23.45%", "长书桌", ">书桌<"):
+            self.assertIn(phrase, html)
+        self.assertNotIn("购买近30天", html)
+
+    def test_choose_profile(self):
+        self.d["items"][1]["ref"] = False
+        for item, ratio in zip(self.d["items"], ["11%", "61%"]):
+            item["profile"] = {"性别": {"女": ratio + " · 购买近30天"}}
         save(self.root / "project.json", self.d)
         with self.assertRaises(ValueError):
+            output(self.root)
+        self.d["profile_id"] = B
+        save(self.root / "project.json", self.d)
+        html = (output(self.root) / "Brief.html").read_text(encoding="utf8")
+        self.assertNotIn(">11%<", html)
+        self.assertIn(">61%<", html)
+
+    def test_profile_chart_labels(self):
+        self.write(
+            "profile-" + A + ".csv",
+            "维度,分类,占比,周期\n性别,女性用户,72%,购买近30天\n"
+            "性别,男性用户,28%,购买近30天\n消费能力等级,购买力L3,33%,购买近30天\n"
+            "大快消策略人群,GenZ,9.12%,购买近30天",
+        )
+        html = (output(self.root) / "Brief.html").read_text(encoding="utf8")
+        self.assertIn('<td class="highlight">女</td>', html)
+        self.assertIn("<td>男</td><td>28%</td>", html)
+        self.assertIn('>L3</td><td class="highlight">33%</td>', html)
+        self.assertIn('>GenZ世代</td><td class="highlight">9.12%</td>', html)
+        self.assertEqual(html.count(">L3</td>"), 1)
+
+    def test_profile_period(self):
+        self.d["items"][0]["profile"] = {
+            "性别": {"女": "11% · 近7天", "男": "89% · 近30天"}
+        }
+        save(self.root / "project.json", self.d)
+        with self.assertRaises(ValueError):
+            output(self.root)
+
+    def test_profile_preflight(self):
+        from engine import DIMS
+        from report import LABELS
+
+        with self.assertRaisesRegex(ValueError, "未填齐"):
+            verify(output(self.root), require_profile=True)
+        self.d["items"][0]["profile"] = {
+            dim: {name: "10% · 购买近30天" for name in names}
+            for dim, names in zip(DIMS, LABELS)
+        }
+        save(self.root / "project.json", self.d)
+        verify(output(self.root), require_profile=True)
+        self.d["items"][0]["profile"]["性别"]["男"] = "10% · 浏览近30天"
+        with self.assertRaises(ValueError):
+            save(self.root / "project.json", self.d)
             output(self.root)
 
     def test_no_id_confusion(self):

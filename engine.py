@@ -200,7 +200,7 @@ def confirm(paths, root):
                         if m:
                             add(
                                 "升降范围",
-                                m[1] + "–" + m[2] + "（腿部原标，单位与成桌高度待核）",
+                                m[1] + "–" + m[2] + "（桌腿）",
                             )
                         m = re.search(
                             r"立柱内外管\s*为?\s*(\d+\s*[*x×]\s*\d+).*?壁厚\s*([\d.]+)",
@@ -221,7 +221,7 @@ def confirm(paths, root):
                                 + ("，左右均可插入摇杆" if "左右" in v else ""),
                             )
                         if "可调节底脚" in v:
-                            add("底脚", "可调节底脚，未确认带轮")
+                            add("底脚", "可调节底脚")
                         pic = "B" + c[1:]
                         if "D" + c[1:] in cells:
                             add("桌架配色", cells["D" + c[1:]])
@@ -289,7 +289,6 @@ def init(folder, links, files=(), refs="", name="新品立项", day=None):
                 title="",
                 attrs={},
                 ref=i in ref,
-                visual="",
                 note="",
                 reviews=[],
                 questions=[],
@@ -299,13 +298,11 @@ def init(folder, links, files=(), refs="", name="新品立项", day=None):
             for i in main + ref
         ],
         "terms": [],
-        "titles": [],
+        "profile_id": "",
         "points": [],
-        "shots": [],
-        "summary": "",
+        "image_search": False,
         "priority": [],
         "gaps": [],
-        "insights": [],
     }
     save(folder / "project.json", d)
     return d
@@ -384,6 +381,7 @@ def records(f, kind):
                     pick("支付转化率"),
                     pick("用途", "备注"),
                     pick("周期", "月份"),
+                    pick("关联词根", "词根"),
                 ]
             elif kind == "profile":
                 yield [
@@ -479,6 +477,8 @@ def take(d, root):
             if k == "terms":
                 d[k].append(v)
             elif k == "profile":
+                if v[0] == "大快消策略人群":
+                    v[0] = DIMS[-1]
                 if v[0] not in DIMS or not v[1] or not v[2] or not v[3]:
                     raise ValueError("画像需要维度、分类、占比、周期")
                 dest = p[k].setdefault(v[0], {})
@@ -598,7 +598,7 @@ def prepare(d):
         if len(v) < 3 or number(v[1]) < 0 or not v[2]:
             raise ValueError("关键词需同时给出搜索人数与支付转化率")
         x = list(v) + [""] * (5 - len(v))
-        key = (x[0], x[4])
+        key = (x[0], x[4], x[5] if len(x) > 5 else "")
         if key in terms and terms[key][1:3] != x[1:3]:
             raise ValueError("同周期关键词指标冲突 " + x[0])
         terms[key] = x

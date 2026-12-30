@@ -1,370 +1,288 @@
-"""Static, self-contained review report and Yuque-ready Markdown."""
+"""Render the eight sections of the desk Brief. Working notes are private."""
 
-import base64, html, re
+from html import escape
 from pathlib import Path
-from engine import DIMS, item_link
+from itertools import groupby
+import re
 
-H = lambda x: html.escape(str(x), quote=True)
-M = lambda x: (
-    str(x)
-    .replace("\\", "\\\\")
-    .replace("|", "\\|")
-    .replace("\n", " ")
-    .replace("<", "&lt;")
-    .replace(">", "&gt;")
-    .replace("](", "] (")
+from engine import DIMS, item_link, number
+
+
+SECTIONS = (
+    "一、市场竞品分析【产品力】",
+    "二、购买该品的人群画像分析【竞品买评问分析】",
+    "三、词根词库制定【双高词】",
+    "四、该链接核心营销点分析【FABE法则】",
+    "五、主图",
+    "六、第一详情页",
+    "七、SKU布局及定价",
+    "八、推广计划目标",
+)
+GROUPS = {
+    "外观设计": "桌面厚度 桌面颜色 桌面尺寸 桌腿粗细 壁厚 横撑 承重 移动 颜色 配色 桌板配色 桌架配色 底脚 立柱 横梁",
+    "材质与工艺": "桌面材质 桌腿材质 桌腿工艺 甲醛含量（质检报告） 桌面 板材 材质",
+    "功能": "升降方式 升降范围 高度调节 配件",
+    "安装": "安装方式 安装工具 安装教程",
+    "快递": "送货方式 运费险 发货地 发货时效 快递",
+    "售后": "质保时长 退货时长",
+}
+LABELS = [
+    ["男", "女"],
+    ["18-24岁", "25-29岁", "30-34岁", "35-39岁", "40-49岁", "50岁以上"],
+    ["L1", "L2", "L3", "L4", "L5"],
+    [
+        "新锐白领",
+        "资深中产",
+        "小镇中年",
+        "精致妈妈",
+        "都市蓝领",
+        "小镇青年",
+        "小镇老年",
+        "都市银发",
+        "GenZ世代",
+    ],
+]
+OLD_FIELDS = (
+    "mood",
+    "art",
+    "shots",
+    "summary",
+    "titles",
+    "test",
+    "cover",
+    "byline",
+    "termNote",
+    "findings",
+    "caveat",
+    "insights",
+)
+PRIVATE = re.compile(
+    r"待取数|待核|待问|待补|未确认|未上架|由运营定|(?<![A-Z0-9])[A-Z][RQ]\d{2,}(?!\d)"
 )
 
 
-def asset(root, name):
-    if not re.fullmatch(r"[\w.-]+\.(?:jpe?g|png|webp)", name, re.I):
-        raise ValueError("图片只支持任务目录内的 JPG、PNG、WEBP")
-    p = root / name
-    if (
-        p.is_symlink()
-        or p.resolve().parent != root.resolve()
-        or p.stat().st_size > 10_000_000
-    ):
-        raise ValueError("图片路径或大小无效")
-    mime = p.suffix[1:].lower().replace("jpg", "jpeg")
+def clean(value):
+    value = str(value or "").strip()
+    return "" if PRIVATE.search(value) else value
+
+
+def md(value):
     return (
-        "data:image/"
-        + mime
-        + ";base64,"
-        + base64.b64encode(p.read_bytes()).decode("ascii")
+        escape(value, quote=False)
+        .replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("\n", "<br>")
+        .replace("](", "] (")
     )
+
+
+def cell(value, style="", rows=1, cols=1, link=""):
+    props = (
+        (f' class="{style}"' if style else "")
+        + (f' rowspan="{rows}"' if rows > 1 else "")
+        + (f' colspan="{cols}"' if cols > 1 else "")
+    )
+    value = clean(value)
+    text, plain = escape(value), md(value)
+    if link:
+        text = f'<a href="{escape(link)}">{text}</a>'
+        plain = f"[{plain}]({link})"
+    return f"<td{props}>{text}</td>", [plain] + [""] * (cols - 1)
+
+
+def table(out, lines, headers, rows, widths=(), span=1):
+    out.append("<table>")
+    if widths:
+        out.append(
+            "<colgroup>"
+            + "".join(f'<col style="width:{w}%">' for w in widths)
+            + "</colgroup>"
+        )
+    attr = f' colspan="{span}"' if span > 1 else ""
+    out.append(
+        "<thead><tr>"
+        + "".join(f"<th{attr}>{escape(h)}</th>" for h in headers)
+        + "</tr></thead><tbody>"
+    )
+    names = [name for h in headers for name in [md(h)] + [""] * (span - 1)]
+    lines.extend(
+        [
+            "| " + " | ".join(names) + " |",
+            "| " + " | ".join(["---"] * len(names)) + " |",
+        ]
+    )
+    for row in rows:
+        out.append("<tr>" + "".join(c[0] for c in row if c) + "</tr>")
+        cells = [v for c in row for v in (c[1] if c else [""])]
+        lines.append("| " + " | ".join(cells) + " |")
+    out.append("</tbody></table>")
+    lines.append("")
+
+
+def market(d, out, lines):
+    items = d["items"]
+    head = ["大类", "属性参数", "自家"] + [
+        clean(p.get("shop")) or f"竞品{p['code']}" for p in items
+    ]
+    rows = [
+        [cell("ID", "label", cols=2), cell("")]
+        + [cell(p["id"], link=item_link(p["id"])) for p in items],
+        [cell("体量", "label", cols=2), cell("")]
+        + [cell(p["sales"][1] if p.get("sales") else "") for p in items],
+    ]
+    products = [d["own"]] + [p["attrs"] for p in items]
+    keys = dict.fromkeys(k for p in products for k in p)
+    for key in ("页面起价", "120 × 50 cm 实选", "配件与交付", "ID", "体量"):
+        keys.pop(key, None)
+    groups = {g: [k for k in labs.split() if k in keys] for g, labs in GROUPS.items()}
+    remaining = [k for k in keys if not any(k in group for group in groups.values())]
+    if remaining:
+        groups[""] = remaining
+    for g, fields in groups.items():
+        for i, k in enumerate(fields):
+            label = "桌面尺寸" if k == "长 × 深" else k
+            rows.append(
+                [cell(g, "group", len(fields)) if not i else None, cell(label, "label")]
+                + [cell(p.get(k)) for p in products]
+            )
+    table(out, lines, head, rows, [13, 18] + [69 / (len(items) + 1)] * (len(items) + 1))
+
+
+def profile_for(d):
+    options = {
+        p["id"]: p["profile"]
+        for p in d["items"]
+        if p.get("profile") and not p.get("ref")
+    }
+    chosen = d.get("profile_id", "")
+    if chosen:
+        if chosen not in options:
+            raise ValueError("所选画像与当前主竞品数据不匹配")
+        return options[chosen]
+    if len(options) > 1:
+        raise ValueError(
+            "存在多份画像，请在 profile_id 指定本次使用的主竞品，不自动平均"
+        )
+    return next(iter(options.values()), {})
+
+
+def profile_groups(d, require_purchase=False):
+    profile = profile_for(d)
+    groups, periods = [], set()
+    for dim, defaults in zip(DIMS, LABELS):
+        values = {}
+        entries = list(profile.get(dim, {}).items())
+        if dim == DIMS[-1]:
+            entries.extend(profile.get("大快消策略人群", {}).items())
+        for label, raw in entries:
+            v, _, period = str(raw).partition(" · ")
+            if require_purchase and (
+                "购买" not in period
+                or any(k in period for k in ("浏览", "搜索", "收藏", "加购", "未购买"))
+            ):
+                raise ValueError("请核实达摩盘画像行为，只取购买人群并记录周期")
+            if period:
+                periods.add(period)
+            if (
+                not re.fullmatch(r"(?:\d+(?:\.\d+)?|\.\d+)%", v)
+                or not 0 <= float(v[:-1]) <= 100
+            ):
+                raise ValueError("画像占比请使用 0% 至 100% 的百分数")
+            if dim == DIMS[2]:
+                label = label.removeprefix("购买力")
+            label = {
+                "男性用户": "男",
+                "女性用户": "女",
+                "50岁以上": "50岁以上",
+                "50岁及以上": "50岁以上",
+                "50岁以上用户": "50岁以上",
+                "GenZ": "GenZ世代",
+            }.get(label, label)
+            if label in values and values[label] != v:
+                raise ValueError("同一画像分类的占比冲突")
+            values[label] = v
+        if require_purchase:
+            missing = [k for k in defaults if k not in values]
+            if missing:
+                raise ValueError("达摩盘画像未填齐，缺少" + dim + " " + "、".join(missing))
+        labels = list(dict.fromkeys(defaults + list(values)))
+        if dim == DIMS[-1]:
+            labels.sort(key=lambda k: -float(values.get(k, "-1%")[:-1]))
+        groups.append([(k, values.get(k, "")) for k in labels])
+    if len(periods) > 1:
+        raise ValueError("同一画像的四项必须使用相同周期")
+    return groups
+
+
+def portrait(d, out, lines):
+    groups = profile_groups(d)
+    # The example shades the leading 1, 3, 3 and 4 entries respectively.
+    highlights = []
+    for group, count in zip(groups, (1, 3, 3, 4)):
+        ranked = sorted(
+            ((k, float(v[:-1])) for k, v in group if v and float(v[:-1]) > 0),
+            key=lambda pair: -pair[1],
+        )
+        highlights.append({k for k, _ in ranked[:count]})
+    rows = []
+    for idx in range(max(map(len, groups))):
+        row = []
+        for g, highlighted in zip(groups, highlights):
+            k, v = g[idx] if idx < len(g) else ("", "")
+            style = "highlight" if k in highlighted else ""
+            row.extend([cell(k, style), cell(v, style)])
+        rows.append(row)
+    priority = [
+        clean(x) for x in d.get("priority", []) if isinstance(x, str) and clean(x)
+    ]
+    rows.append(
+        [
+            cell("决策关注点\n（ai买评问总结分析）", "label", cols=2),
+            cell(" > ".join(priority), "left", cols=6),
+        ]
+    )
+    table(out, lines, ["性别", "年龄", "消费能力", "人群"], rows, span=2)
+
+
+def keywords(d, out, lines):
+    terms = sorted(
+        d.get("terms", []), key=lambda t: (t[5] if len(t) > 5 else "", -number(t[1]))
+    )
+    rows = []
+    for root, group in groupby(terms, key=lambda t: t[5] if len(t) > 5 else ""):
+        group = list(group)
+        for i, term in enumerate(group):
+            rows.append(
+                [cell(root, "group", len(group)) if i == 0 else None]
+                + [cell(v) for v in term[:3]]
+            )
+    table(
+        out,
+        lines,
+        ["关联词根", "关键词", "搜索人数", "支付转化率"],
+        rows,
+        [20, 40, 20, 20],
+    )
+    out.append("<h3>关键词需求标题：</h3>")
+    lines.extend(["### 关键词需求标题：", ""])
+
+
+def advantages(d, out, lines):
+    rows = [
+        [cell(p[0]), cell(p[1], "left")]
+        for p in d.get("points", [])
+        if isinstance(p, list) and len(p) == 2 and all(map(clean, p))
+    ]
+    table(out, lines, ["该链接核心优势点", "优势点给客户带来的好处"], rows, [34, 66])
 
 
 def render(d, root):
-    sections = []
-    md = [
-        "# " + M(d["name"]) + " · 新品立项 Brief",
-        "",
-        M(d["day"]) + "  " + M(d.get("byline", "")),
-        "",
-    ]
-    nav = []
-    out = sections.append
-
-    def section(idx, name):
-        if nav:
-            out("</section>")
-        key = "sec" + str(idx)
-        nav.append(f'<a href="#{key}"><i>{idx:02}</i>{H(name)}</a>')
-        out(f'<section id="{key}"><h2><em>{idx:02}</em>{H(name)}</h2>')
-        md.extend(["", "## " + str(idx) + "　" + name, ""])
-
-    def para(v, style=""):
-        if v:
-            out(f'<p class="{style}">{H(v)}</p>')
-            md.extend([M(v), ""])
-
-    def sub(v):
-        out("<h3>" + H(v) + "</h3>")
-        md.extend(["", "### " + M(v), ""])
-
-    def table(head, rows):
-        rows = list(rows)
-        if not rows:
-            return
-        out(
-            '<div class="scroll"><table><thead><tr>'
-            + "".join("<th>" + H(c) + "</th>" for c in head)
-            + "</tr></thead><tbody>"
-        )
-        md.extend(["| " + " | ".join(map(M, head)) + " |", "|" + "---|" * len(head)])
-        for row in rows:
-            out("<tr>" + "".join("<td>" + H(x) + "</td>" for x in row) + "</tr>")
-            md.append("| " + " | ".join(map(M, row)) + " |")
-        md.append("")
-        out("</tbody></table></div>")
-
-    def bullets(vs):
-        if not vs:
-            return
-        out("<ul>" + "".join("<li>" + H(v) + "</li>" for v in vs) + "</ul>")
-        md.extend(["- " + M(v) for v in vs] + [""])
-
-    main = [p for p in d["items"] if not p["ref"]]
-
-    def label(p):
-        return p["code"] + " · " + (p["shop"] or p["id"])
-
-    nr = sum(r["kind"] == "R" for r in d["evidence"])
-    nq = len(d["evidence"]) - nr
-    total = sum(x[4] for x in d["audit"] if x[1] == "R")
-    head = d.get("cover") or "新品立项 · 竞品与营销方向"
-    mood = d.get("mood")
-    if mood:
-        out(
-            "<style>.mood{background-image:url("
-            + asset(root, mood)
-            + ");background-repeat:no-repeat;background-position:center;background-size:cover;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style>"
-        )
-    out(
-        '<header><div class="over">新品立项　 /　 '
-        + H(d["day"])
-        + "　 /　 内部评审</div><h1>"
-        + H(d["name"])
-        + '</h1><div class="by">'
-        + H(d.get("byline", ""))
-        + "</div><h3>"
-        + H(head)
-        + "</h3>"
-    )
-    para(
-        d["summary"]
-        or "链接已登记。请在下方核实商品信息与缺项，补齐本品资料后再确认营销承诺。"
-    )
-    out(
-        '<div class="stats">'
-        + "".join(
-            f"<div><strong>{n}</strong>{k}</div>"
-            for k, n in [
-                ("主竞品", len(main)),
-                ("首评", nr),
-                ("提问", nq),
-                ("关键词", len(d["terms"])),
-            ]
-        )
-        + "</div></header>"
-    )
-    if mood:
-        out(
-            '<figure class="tool" style="margin:-4px 0 20px;background:white;padding:9px"><div class="mood" style="aspect-ratio:3/1;border-radius:7px"></div><figcaption>AI 构图参考 · 非实拍　 /　 桌架结构、摇杆位置与相对比例均须用样品复核</figcaption></figure>'
-        )
-    section(1, "市场竞品分析")
-    for p in d["items"]:
-        url = item_link(p["id"])
-        title = p["title"] or "打开商品页核对"
-        mark = "仅参数" if p["ref"] else "主竞品"
-        out(
-            f'<a class="product" rel="noreferrer" href="{url}" target="_blank"><b>{H(label(p))} ↗</b><span>{H(title)}</span><small>{mark} · {p["id"]}</small></a>'
-        )
-        md.extend([f"[{M(label(p))}]({url}) · {mark}　" + M(title), ""])
-    bullets(d.get("insights", []))
-    keys = list(
-        dict.fromkeys(
-            [
-                "长 × 深",
-                "桌面",
-                "升降方式",
-                "升降范围",
-                "立柱",
-                "横梁",
-                "配色",
-                "底脚",
-                "配件与交付",
-                "页面起价",
-            ]
-            + list(d["own"])
-            + [k for p in d["items"] for k in p["attrs"]]
-        )
-    )
-    keys = [
-        k for k in keys if k in d["own"] or any(k in p["attrs"] for p in d["items"])
-    ]
-    rows = [
-        [k, d["own"].get(k, "待核")] + [p["attrs"].get(k, "未取得") for p in d["items"]]
-        for k in keys
-    ]
-    rows.append(
-        ["月销售额", "立项中"]
-        + [
-            "仅查参数" if p["ref"] else " · ".join(p["sales"]) or "未取得"
-            for p in d["items"]
-        ]
-    )
-    table(["参数", "本品"] + [label(p) for p in d["items"]], rows)
-    if not d["own"]:
-        para("尚未提供自家确认表。本品信息待确认，不从竞品推定。", "note")
-    if d["sources"]:
-        sub("本品确认资料")
-        out('<div class="parts">')
-        for a in d["sources"]:
-            if a.get("file"):
-                out(
-                    '<figure><img alt="'
-                    + H(a["part"])
-                    + '" src="'
-                    + asset(root, a["file"])
-                    + '"><figcaption>'
-                    + H(a["part"] + " · " + a["sheet"] + " / " + a["imageCell"])
-                    + "</figcaption></figure>"
-                )
-        out("</div>")
-        for a in d["sources"]:
-            para(
-                a["part"]
-                + " · "
-                + a["sheet"]
-                + "　"
-                + ("、".join(a["cells"]) or "请复核模板")
-                + "　/　"
-                + a["hash"][:10],
-                "meta",
-            )
-    sub("待核实清单")
-    missing = (
-        d["warnings"]
-        + d["gaps"]
-        + [
-            label(p) + " · 尚无参数，请读取页面或补充参数表。"
-            for p in d["items"]
-            if not p["attrs"]
-        ]
-    )
-    bullets(missing or ["逐项核对未取得的参数，确认页面、客服与确认表的口径。"])
-    section(2, "购买人群画像")
-    para("达摩盘 · 竞品购买人群。各项独立分布，按商品分别保留。", "meta")
-    for p in main:
-
-        def profile(k):
-            dist = p["profile"].get(k, {})
-            return "　".join(f"{a} {v}" for a, v in dist.items()) or "待取数"
-
-        table(["对象"] + DIMS, [[label(p)] + [profile(k) for k in DIMS]])
-    if any(not p["profile"] for p in main):
-        para(
-            "画像缺项未估算。仅从已关注的竞品进入客群分析，核对商品 ID、购买行为和画像周期，读取对比人群占比。",
-            "note",
-        )
-    sub("决策关注点 · 建议顺序")
-    if d["priority"]:
-        table(["优先级", "买家关注什么", "依据"], d["priority"])
-    else:
-        para("尚未确认决策顺序。先在下表查看主题及其原话，再结合商品实际能力排序。")
-    if d["counts"]:
-        sub("主题提及次数")
-        data = sorted(
-            d["counts"].items(), key=lambda v: -len(v[1]["Q"]) - len(v[1]["R"])
-        )
-        table(
-            ["主题", "首评与追评合计", "买前提问", "证据示例"],
-            [
-                [k, len(v["R"]), len(v["Q"]), " · ".join(v["R"][:2] + v["Q"][:2])]
-                for k, v in data
-            ],
-        )
-        para(
-            f"评价窗口 {d['start']} 至 {d['day']}。{nr} 条有效首评，{total} 条带追评。{nq} 个问题。每条每主题计一次，跨主题可重复。回答仅作佐证。关键词匹配统计不等同于情绪或购买人群占比。",
-            "meta",
-        )
-    bullets([label(p) + "　" + p["note"] for p in main if p.get("note")])
-    para(d.get("caveat", ""), "note")
-    section(3, "词根词库与标题")
-    para(d.get("termNote", ""))
-    if d["terms"]:
-        table(["关键词", "搜索人数", "支付转化率"], [v[:3] for v in d["terms"]])
-        bullets([v[0] + " · " + v[3] for v in d["terms"] if v[3]])
-    else:
-        para(
-            "词库待取数。按类目和词根点选后读取下表的搜索人数及支付转化率。不要用词根卡片人气代替。"
-        )
-    sub("候选标题")
-    for title in d["titles"]:
-        para(title, "title")
-    if not d["titles"]:
-        para("依据本品确认参数和相关词生成，待负责人审核。")
-    section(4, "核心营销点")
-    if d.get("findings"):
-        sub("买前顾虑与用后体验")
-        table(["主题", "证据摘录", "判断与边界"], d["findings"])
-    if d["points"]:
-        sub("建议展示顺序")
-        table(["主张", "画面文字", "如何证明", "依据"], d["points"])
-    else:
-        para("待根据评价和问答排序，每个主张须回查本品资料。")
-    section(5, "主图方向")
-    for p in main:
-        if p.get("visual"):
-            para(label(p) + "　" + p["visual"])
-    if d["shots"]:
-        if mood:
-            para("AI 构图参考，仅用于讨论拍摄角度。正式画面需换成样品实拍。", "meta")
-        para(
-            "勾选需要保留的方案，再保存副本或复制到语雀。示意图用于讨论构图，产品细节以实拍为准。",
-            "meta tool",
-        )
-        out('<div class="shots">')
-        for i, (title, copy, scene, goal) in enumerate(d["shots"]):
-            image = d.get("art", {}).get(str(i), "")
-            img = (
-                '<img alt="构图示意" src="' + asset(root, image) + '">' if image else ""
-            )
-            if not image and mood and i < 3:
-                img = f'<div class="mood tool" style="aspect-ratio:1;background-position:{i * 50}% center;border-radius:8px;margin-top:8px"></div>'
-            out(
-                f'<article><label class="tool"><input type="checkbox" checked> 保留方案 {i + 1}</label>{img}<h3>{H(title)}</h3><b>{H(copy)}</b><p>{H(scene)}</p><small>{H(goal)}</small></article>'
-            )
-            md.extend(
-                [
-                    "### " + str(i + 1) + "　" + M(title),
-                    "",
-                    M(copy) + "　" + M(scene) + "　" + M(goal),
-                    "",
-                ]
-            )
-        out("</div>")
-    else:
-        para("待添加有权使用的实拍图与场景方向。")
-    para(d.get("test", ""), "note")
-    for j, (name, hint) in enumerate(
-        [
-            ("详情页", "美工出图后，由运营粘贴。"),
-            ("SKU 布局及定价", "运营填写款式、组合与价格。"),
-            ("推广计划目标", "运营填写，推广模型不在本任务内。"),
-        ],
-        6,
-    ):
-        section(j, name)
-        para(hint, "manual")
-    out("</section>")
-    out('<section id="proof"><h2><em>附</em>样本与证据</h2>')
-    md.extend(["", "## 附录　样本与证据", ""])
-    para(
-        "R 表示首评及其追评，Q 表示提问及其回答。A、B 等字母对应第一节中的商品。",
-        "meta",
-    )
-    table(
-        ["商品", "类型", "输入", "有效", "含追评 / 回答", "重复", "窗外", "无效"],
-        d["audit"],
-    )
-    out(
-        '<input class="tool search" id="filter" placeholder="搜索编号、原话、主题…" aria-label="搜索证据"><div id="proofs">'
-    )
-    for row in d["evidence"]:
-        note = "　".join([row["date"], " / ".join(row["tags"]), row["source"]])
-        ex = (
-            ("追评" if row["kind"] == "R" else "答") + " · " + row["extra"]
-            if row["extra"]
-            else ""
-        )
-        out(
-            '<div class="proof" id="'
-            + row["id"]
-            + '"><b>'
-            + row["id"]
-            + "</b><div><small>"
-            + H(note)
-            + "</small><p>"
-            + H(row["text"])
-            + "</p><span>"
-            + H(ex)
-            + "</span></div></div>"
-        )
-        md.append(
-            "- "
-            + row["id"]
-            + "　"
-            + M(row["date"])
-            + "　"
-            + M(row["text"])
-            + "　"
-            + M(ex)
-        )
-    out("</div></section>")
-    doc = (Path(__file__).parent / "page.html").read_text(encoding="utf8")
-    return doc.replace("@@TITLE@@", H(d["name"])).replace(
-        "@@NAV@@", "".join(nav)
-    ).replace("@@BODY@@", "".join(sections)), "\n".join(md) + "\n"
+    out, lines = [], []
+    for n, title in enumerate(SECTIONS, 1):
+        out.append(f'<section id="sec{n}"><h2>{title}</h2>')
+        lines.extend(["## " + title, ""])
+        if n <= 4:
+            (market, portrait, keywords, advantages)[n - 1](d, out, lines)
+        out.append("</section>")
+    page = Path(__file__).with_name("page.html").read_text(encoding="utf8")
+    return page.replace("{{body}}", "\n".join(out)), "\n".join(lines)

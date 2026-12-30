@@ -1,26 +1,34 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>@@TITLE@@ · 单品 Brief</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Brief</title>
 <style>
-*{box-sizing:border-box}body{--g:#174a43;--bg:#f6f5ef;--o:#ad4d28;--line:#dbe2dc;background:var(--bg);color:#1a302c;margin:0;font:15px/1.78 "Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1260px;margin:auto;padding:30px 24px 80px;display:grid;grid-template-columns:186px minmax(0,1fr);gap:30px}aside{position:sticky;top:22px;align-self:start;max-height:94vh;overflow:auto}aside>b{font:700 24px Georgia;color:var(--g);display:block;padding:4px 10px 22px}aside a{display:block;padding:8px 9px;color:#415851;font-size:14px;border-radius:7px}aside i{color:#879991;font:12px monospace;margin-right:10px}a{text-decoration:none;color:var(--g)}aside a:hover,aside a.on{background:#e0e8df;color:var(--g)}.actions{border-top:1px solid var(--line);margin-top:16px;padding-top:15px;display:grid;gap:7px}button,.search{border:1px solid #cdd7d0;padding:10px;background:white;color:var(--g);border-radius:7px;cursor:pointer;font:inherit;font-size:14px}button:hover{border-color:var(--g)}button:first-child{background:var(--g);color:white}#msg{font-size:12px;color:var(--o)}header,section{padding:32px 38px;border:1px solid #e0e5de;border-radius:16px;margin-bottom:18px;background:white;overflow-wrap:anywhere}header{color:#f8f5e9;background:linear-gradient(118deg,#123b37,#20564c);position:relative;padding:40px}header h3{font:600 22px/1.55 Georgia,"Microsoft YaHei",sans-serif;margin:30px 0 0}header p{color:#e2ebe5;max-width:760px}h1{font-size:clamp(32px,4vw,52px);line-height:1.3;letter-spacing:.03em;margin:14px 0 4px}.by,.over{font-size:14px;color:#d5e2d8;letter-spacing:.09em}.over{font-size:12px;color:#f3cc9f}.stats{display:flex;margin-top:26px;border-top:1px solid #ffffff40;gap:15px;padding-top:20px}.stats div{flex:1;font-size:13px}.stats strong{font:34px Georgia;display:block;color:#ffe0b7}h2{font-size:23px;display:flex;align-items:baseline;line-height:1.45;margin:0 0 20px;color:var(--g)}h2 em{font:italic 24px Georgia;color:var(--o);margin-right:15px}h3{font-size:18px;margin:26px 0 10px}p{margin:10px 0}ul{padding-left:22px}li{margin-bottom:6px}li::marker{color:var(--o)}.product{display:grid;grid-template-columns:minmax(9em,auto) 1fr auto;gap:12px;padding:12px 0;align-items:center;border-bottom:1px solid var(--line)}.product span{font-size:13px;color:#50655c}.product:hover b{text-decoration:underline}.scroll{overflow-x:auto;margin:16px 0}table{border-spacing:0;width:100%;text-align:left;font-size:14px;line-height:1.65}td,th{padding:11px 13px;min-width:78px;vertical-align:top;border-bottom:1px solid var(--line)}td:first-child{font-weight:600;color:#1c4e46;min-width:90px}th{background:#e8eee9;color:#31534b;font-size:13px}tr:nth-child(even){background:#f7f9f6}#sec1 td{min-width:158px}#sec1 td:first-child{min-width:104px}#sec1 td:nth-child(2){background:#edf5f1}#sec2 td:nth-child(2){min-width:110px}.parts,.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:15px}figure,article{padding:14px;border:1px solid var(--line);margin:0;border-radius:12px}figure img{width:100%;height:225px;object-fit:contain}article img{display:block;width:100%;margin-top:12px;border-radius:7px}article h3{margin:10px 0 3px}article b{color:var(--o)}article:has(input:not(:checked)){opacity:.5}input{accent-color:var(--g)}small,figcaption,.meta{font-size:13px;color:#59716a}figcaption{text-align:center}.title,.note,.manual{padding:13px 18px;border-left:3px solid #bb6c45;background:#fcf3e8;color:#6c422c}.title{color:var(--g);font-size:17px;border-color:#267164;background:#f1f6f3}.manual{background:#f6f7f5;color:#566a62;border-color:#c5d4cc}#sec6,#sec7,#sec8{padding:22px 38px}#sec6 h2,#sec7 h2,#sec8 h2{font-size:19px;margin-bottom:6px}.proof{display:flex;align-items:baseline;gap:15px;padding:12px 0;border-bottom:1px solid var(--line)}.proof[hidden]{display:none}.proof b{color:var(--o);min-width:46px}.proof span{font-size:14px;color:var(--g)}.proof p{margin:3px 0}.search{width:100%;margin:8px 0;cursor:text}#content[contenteditable=true] section{outline:1px dashed var(--o)}@media(max-width:840px){main{display:block;padding:10px}aside{position:static;max-height:none}nav{display:flex;overflow:auto;white-space:nowrap}aside>b{display:none}.actions{display:flex;overflow:auto;margin:0 0 12px;padding:6px 0;white-space:nowrap}.actions button{padding:8px;font-size:12px}header,section,#sec6,#sec7,#sec8{padding:20px}.product{display:block}.product>*{display:block}h2{font-size:21px}.stats strong{font-size:28px}td,th{padding:8px}.by{font-size:12px}}
-@media print{@page{size:A4;margin:12mm}aside,.tool,article:has(input:not(:checked)){display:none!important}body{font-size:10pt;background:white}main{display:block;padding:0}header,section,#sec6,#sec7,#sec8{border:0;padding:8px 0;border-radius:0;margin:0;background:white}header,header *{color:#163e39!important}.scroll{overflow:visible}h2,h3{break-after:avoid}table{font-size:9pt;table-layout:fixed}td,th,#sec1 td,#sec1 td:first-child,#sec2 td:nth-child(2){min-width:0;padding:5px}tr,.proof,figure,article{break-inside:avoid}.parts{grid-template-columns:1fr 1fr}.shots{grid-template-columns:1fr 1fr 1fr}.stats{margin-top:0}#proof{break-before:page}.proof[hidden]{display:flex}}
-</style></head><body><main><aside><b>Brief <i> / 01</i></b><nav>@@NAV@@<a href="#proof"><i>↳</i>样本与证据</a></nav><div class="actions"><button id="copy">复制到语雀</button><button id="edit">编辑正文</button><button id="save">保存副本</button><button id="print">打印 / PDF</button></div><div id="msg" role="status"></div></aside><div id="content">@@BODY@@</div></main>
-<script>
-const $=s=>document.querySelector(s), text=t=>$('#msg').textContent=t, body=$('#content');
-$('#filter').oninput=e=>document.querySelectorAll('.proof').forEach(n=>n.hidden=!n.innerText.toLowerCase().includes(e.target.value.trim().toLowerCase()));
-$('#print').onclick=()=>window.print();
-$('#edit').onclick=()=>{const active=body.contentEditable==='true';body.contentEditable=active?'false':'true';$('#edit').innerText=active?'编辑正文':'结束编辑';text(active?'请保存副本以保留变更':'可直接修改文字。编辑不重算证据，原项目数据保持不变。')};
-body.addEventListener('paste',e=>{if(body.isContentEditable){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}});
-body.addEventListener('drop',e=>e.preventDefault());
-$('#save').onclick=()=>{const c=document.documentElement.cloneNode(true);
-c.querySelector('#content').contentEditable='false';c.querySelector('#edit').innerText='编辑正文';c.querySelector('#msg').textContent='';c.querySelectorAll('.proof').forEach(n=>n.hidden=false);
-c.querySelectorAll('article input').forEach((n,i)=>n.toggleAttribute('checked',document.querySelectorAll('article input')[i].checked));
-const u=URL.createObjectURL(new Blob(['<!doctype html>'+c.outerHTML],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=document.title+'-副本.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);text('已请求保存副本，请查看下载目录')};
-$('#copy').onclick=async()=>{let c=body.cloneNode(true);c.removeAttribute('contenteditable');
-c.querySelectorAll('article input').forEach((n,i)=>{if(!document.querySelectorAll('article input')[i].checked)n.closest('article').remove()});
-c.querySelectorAll('.tool,#proof,#sec6,#sec7,#sec8,.parts').forEach(n=>n.remove());
-c.querySelectorAll('table').forEach(n=>n.setAttribute('border','1'));
-let t=c.innerHTML;c.style.cssText='position:fixed;left:-5000px;top:0;width:820px';document.body.append(c);
-try{if(!window.ClipboardItem)throw Error();await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([t],{type:'text/html'}),'text/plain':new Blob([c.innerText],{type:'text/plain'})})]);text('已复制前五节。请在空白草稿粘贴，核对表格和图片。')}
-catch(e){let r=document.createRange();r.selectNodeContents(c);let s=getSelection();s.removeAllRanges();s.addRange(r);text(document.execCommand('copy')?'已复制前五节，请核对粘贴结果':'复制未获授权，请用同目录的 Markdown 文件');s.removeAllRanges()}finally{c.remove()}};
-const nav=new IntersectionObserver(list=>list.filter(e=>e.isIntersecting).forEach(e=>document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))),{rootMargin:'0px 0px -70% 0px'});document.querySelectorAll('section').forEach(s=>nav.observe(s));
-</script></body></html>
+*{box-sizing:border-box}
+body{margin:0;color:#262626;background:white;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:968px;padding:36px 36px 110px;margin:auto;outline:none}
+h2{font-size:25px;line-height:1.5;margin:40px 0 16px;font-weight:700;break-after:avoid}
+section:first-child h2{margin-top:0}
+table{border-collapse:collapse;border-spacing:0;width:100%;table-layout:fixed;color:#161616;font-size:15px}
+th,td{border:1px solid #e4e6e8;padding:7px 9px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;white-space:pre-line;height:40px}
+th{background:#084b8d;color:white;font-size:16px;font-weight:600}
+tr{break-inside:avoid}
+td.group,td.label{font-weight:600}
+td.highlight{background:#cef5f7}
+td.left{text-align:left;padding-left:16px}
+a{color:#1769ae;text-decoration:none}
+p{margin:12px 0}
+h3{font-size:19px;margin:24px 0 0}
+section:has(h2:last-child){min-height:65px}
+@media(max-width:760px){main{padding:20px 16px 70px}section{overflow-x:auto}table{min-width:670px}h2{font-size:21px}}
+@media print{@page{size:A4;margin:15mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0}h2{font-size:17pt;margin:22px 0 10px}th,td{font-size:10pt;padding:4px;height:27px}thead{display:table-header-group}section:nth-child(2){break-before:page}}
+</style>
+</head>
+<body>
+<main contenteditable="true" spellcheck="false">
+{{body}}
+</main>
+</body>
+</html>
